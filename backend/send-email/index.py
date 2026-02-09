@@ -84,12 +84,18 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         if database_url and product_name:
             try:
                 conn = psycopg2.connect(database_url)
+                conn.autocommit = True
                 cur = conn.cursor()
-                cur.execute(
-                    "INSERT INTO product_requests (product_name, customer_name, customer_email, customer_phone, message) VALUES (%s, %s, %s, %s, %s)",
-                    (product_name, name, email, phone, message or '')
-                )
-                conn.commit()
+                
+                safe_product = product_name.replace("'", "''")
+                safe_name = name.replace("'", "''")
+                safe_email = email.replace("'", "''")
+                safe_phone = phone.replace("'", "''")
+                safe_message = (message or '').replace("'", "''")
+                
+                query = f"INSERT INTO product_requests (product_name, customer_name, customer_email, customer_phone, message) VALUES ('{safe_product}', '{safe_name}', '{safe_email}', '{safe_phone}', '{safe_message}')"
+                cur.execute(query)
+                
                 cur.close()
                 conn.close()
             except Exception:
